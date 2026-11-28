@@ -1,4 +1,4 @@
-package com.nexuspay.contracts;
+package com.nexuspay.destsap.iso20022;
 
 import java.time.Clock;
 import java.time.LocalDate;
