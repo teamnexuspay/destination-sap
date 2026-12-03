@@ -55,4 +55,4 @@ Container: `docker build -t destination-sap .` · Kubernetes: `k8s/destination-s
 Java 25, Spring Boot 4, Gradle, Jackson 3, springdoc; JAXB classes generated from the Nexus XSDs. CI: build and tests,
 CodeQL, dependency review, OWASP ZAP baseline; Dependabot.
 
-Licence: Apache 2.0.
+Contact: [teamnexuspay@gmail.com](mailto:teamnexuspay@gmail.com) · Licence: Apache 2.0.
