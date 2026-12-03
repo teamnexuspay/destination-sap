@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: destination-sap
+  # In-memory database in every mode (local, mock, demo). The password only satisfies H2; nothing is on disk.
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:destination_sap;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:in-memory-only}
+  flyway:
+    locations: classpath:db/migration
+  # Every mode uses the in-memory database: don't start compose.yaml's PostgreSQL on bootRun.
+  docker:
+    compose:
+      enabled: false
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  # PORT is set by platforms such as Cloud Run; 8086 otherwise.
+  port: ${PORT:8086}
+  # Behind a cloud load balancer: trust X-Forwarded-* for scheme, host and client IP.
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  # The Swagger page shows the contract (openapi.yaml, with samples) first; the code-generated docs are the second entry.
+  swagger-ui:
+    urls:
+      - name: "destination-sap (contract)"
+        url: /openapi.yaml
+      - name: "As implemented (generated)"
+        url: /v3/api-docs
+    urls-primary-name: "destination-sap (contract)"
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+# The Destination IPS (Singapore, FAST) in the spec's worked example.
+# This Destination SAP (Singapore) in the spec's worked example. The FX providers' accounts are prototype data,
+# in memory, the same in the live and demo books.
+participant:
+  bic: ${PARTICIPANT_BIC:DSTSSGSGXXX}
+  currency: ${CURRENCY:SGD}
+  fxp-accounts:
+    FXPSGD0001: "1000000.00"
+    FXPSGD0002: "1000000.00"
+    FXPSGD0003: "1000000.00"
+    FXPSGD0009: "10.00"

@@ -1,0 +1,445 @@
+openapi: 3.1.0
+info:
+  title: destination-sap
+  version: 0.1.0
+  description: |-
+    The Destination Settlement Access Provider (SAP) in NexusPay, prototype. It holds the FX providers' destination-currency accounts.
+    In payment steps 7-8 the Destination IPS operator asks it to check that the FX provider has the funds; it reserves them and answers at once.
+    The final pacs.002 then pays the reservation out (ACCC) or releases it. X-Test-Mode answers ACCC without touching accounts;
+    X-Demo-Mode uses a separate demo book. Point destination-ips-operator's DESTINATION_SAP_URL here to use it instead of the built-in simulation.
+  license:
+    name: Apache-2.0
+servers:
+- url: /
+paths:
+  /iso20022/pacs008:
+    post:
+      tags:
+      - ISO 20022
+      summary: Check and accept a payment (synchronous)
+      parameters: &id001
+      - $ref: '#/components/parameters/TestMode'
+      - $ref: '#/components/parameters/DemoMode'
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            examples:
+              workedExample:
+                summary: 'The worked example: SGD 135.67, FX provider account FXPSGD0001, recipient 1234567890'
+                x-xsd: outbound
+                value: |
+                  <?xml version='1.0' encoding='UTF-8'?>
+                  <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.13">
+                    <FIToFICstmrCdtTrf>
+                      <GrpHdr>
+                        <MsgId>20261128NXPS08100000001NXGWSGSGXXXX</MsgId>
+                        <CreDtTm>2026-11-28T09:30:00.123Z</CreDtTm>
+                        <NbOfTxs>1</NbOfTxs>
+                        <SttlmInf>
+                          <SttlmMtd>CLRG</SttlmMtd>
+                          <ClrSys>
+                            <Cd>FST</Cd>
+                          </ClrSys>
+                        </SttlmInf>
+                      </GrpHdr>
+                      <CdtTrfTxInf>
+                        <PmtId>
+                          <EndToEndId>E2E-20261128-0001</EndToEndId>
+                          <UETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</UETR>
+                        </PmtId>
+                        <IntrBkSttlmAmt Ccy="SGD">135.67</IntrBkSttlmAmt>
+                        <IntrBkSttlmDt>2026-11-28</IntrBkSttlmDt>
+                        <AddtlDtTm>
+                          <AccptncDtTm>2026-11-28T09:30:00.123Z</AccptncDtTm>
+                        </AddtlDtTm>
+                        <InstdAmt Ccy="EUR">100.00</InstdAmt>
+                        <AgrdRate>
+                          <UnitCcy>EUR</UnitCcy>
+                          <QtdCcy>SGD</QtdCcy>
+                          <PreAgrdXchgRate>1.37740000</PreAgrdXchgRate>
+                          <QtnDtTm>2026-11-28T09:30:00.123Z</QtnDtTm>
+                          <QtId>a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d</QtId>
+                          <FXAgt>
+                            <FinInstnId>
+                              <BICFI>FXPRGB2LXXX</BICFI>
+                            </FinInstnId>
+                          </FXAgt>
+                        </AgrdRate>
+                        <ChrgBr>DEBT</ChrgBr>
+                        <ChrgsInf>
+                          <Amt Ccy="EUR">1.50</Amt>
+                          <Agt>
+                            <FinInstnId>
+                              <BICFI>SRCPDEFFXXX</BICFI>
+                            </FinInstnId>
+                          </Agt>
+                        </ChrgsInf>
+                        <ChrgsInf>
+                          <Amt Ccy="SGD">0.67</Amt>
+                          <Agt>
+                            <FinInstnId>
+                              <BICFI>DSTPSGSGXXX</BICFI>
+                            </FinInstnId>
+                          </Agt>
+                        </ChrgsInf>
+                        <PrvsInstgAgt1>
+                          <FinInstnId>
+                            <BICFI>SRCSDEFFXXX</BICFI>
+                          </FinInstnId>
+                        </PrvsInstgAgt1>
+                        <PrvsInstgAgt1Acct>
+                          <Id>
+                            <Othr>
+                              <Id>FXPEUR0001</Id>
+                            </Othr>
+                          </Id>
+                        </PrvsInstgAgt1Acct>
+                        <InstgAgt>
+                          <FinInstnId>
+                            <BICFI>DSTSSGSGXXX</BICFI>
+                          </FinInstnId>
+                        </InstgAgt>
+                        <InstdAgt>
+                          <FinInstnId>
+                            <BICFI>DSTPSGSGXXX</BICFI>
+                          </FinInstnId>
+                        </InstdAgt>
+                        <IntrmyAgt2>
+                          <FinInstnId>
+                            <BICFI>DSTSSGSGXXX</BICFI>
+                          </FinInstnId>
+                        </IntrmyAgt2>
+                        <IntrmyAgt2Acct>
+                          <Id>
+                            <Othr>
+                              <Id>FXPSGD0001</Id>
+                            </Othr>
+                          </Id>
+                        </IntrmyAgt2Acct>
+                        <Dbtr>
+                          <Nm>Anna Schmidt</Nm>
+                          <PstlAdr>
+                            <TwnNm>Berlin</TwnNm>
+                            <Ctry>DE</Ctry>
+                          </PstlAdr>
+                        </Dbtr>
+                        <DbtrAcct>
+                          <Id>
+                            <IBAN>DE89370400440532013000</IBAN>
+                          </Id>
+                        </DbtrAcct>
+                        <DbtrAgt>
+                          <FinInstnId>
+                            <BICFI>SRCPDEFFXXX</BICFI>
+                          </FinInstnId>
+                        </DbtrAgt>
+                        <CdtrAgt>
+                          <FinInstnId>
+                            <BICFI>DSTPSGSGXXX</BICFI>
+                          </FinInstnId>
+                        </CdtrAgt>
+                        <Cdtr>
+                          <Nm>Tan Wei Ling</Nm>
+                          <PstlAdr>
+                            <TwnNm>Singapore</TwnNm>
+                            <Ctry>SG</Ctry>
+                          </PstlAdr>
+                        </Cdtr>
+                        <CdtrAcct>
+                          <Id>
+                            <Othr>
+                              <Id>1234567890</Id>
+                            </Othr>
+                          </Id>
+                        </CdtrAcct>
+                      </CdtTrfTxInf>
+                    </FIToFICstmrCdtTrf>
+                  </Document>
+      responses:
+        '200':
+          description: 'pacs.002: ACCC, or RJCT with a reason code'
+          content:
+            application/xml:
+              examples:
+                accepted:
+                  summary: Accepted (ACCC)
+                  x-xsd: inbound
+                  value: |
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.15">
+                      <FIToFIPmtStsRpt>
+                        <GrpHdr>
+                          <MsgId>20261128NXPS02100000001DSTSSGSGXXXX</MsgId>
+                          <CreDtTm>2026-11-28T10:15:01.200Z</CreDtTm>
+                        </GrpHdr>
+                        <TxInfAndSts>
+                          <OrgnlGrpInf>
+                            <OrgnlMsgId>20261128NXPS08100000001NXGWSGSGXXXX</OrgnlMsgId>
+                            <OrgnlMsgNmId>pacs.008.001.13</OrgnlMsgNmId>
+                          </OrgnlGrpInf>
+                          <OrgnlEndToEndId>E2E-20261128-0001</OrgnlEndToEndId>
+                          <OrgnlUETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</OrgnlUETR>
+                          <TxSts>ACCC</TxSts>
+                          <FctvIntrBkSttlmDt>
+                            <Dt>2026-11-28</Dt>
+                          </FctvIntrBkSttlmDt>
+                          <InstgAgt>
+                            <FinInstnId>
+                              <BICFI>DSTSSGSGXXX</BICFI>
+                            </FinInstnId>
+                          </InstgAgt>
+                          <InstdAgt>
+                            <FinInstnId>
+                              <BICFI>SRCPDEFFXXX</BICFI>
+                            </FinInstnId>
+                          </InstdAgt>
+                        </TxInfAndSts>
+                      </FIToFIPmtStsRpt>
+                    </Document>
+                insufficientFunds:
+                  summary: The FX provider account has less than the amount (AM04).
+                  x-xsd: inbound
+                  value: |
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.15">
+                      <FIToFIPmtStsRpt>
+                        <GrpHdr>
+                          <MsgId>20261128NXPS02100000001DSTSSGSGXXXX</MsgId>
+                          <CreDtTm>2026-11-28T10:15:01.200Z</CreDtTm>
+                        </GrpHdr>
+                        <TxInfAndSts>
+                          <OrgnlGrpInf>
+                            <OrgnlMsgId>20261128NXPS08100000001NXGWSGSGXXXX</OrgnlMsgId>
+                            <OrgnlMsgNmId>pacs.008.001.13</OrgnlMsgNmId>
+                          </OrgnlGrpInf>
+                          <OrgnlEndToEndId>E2E-20261128-0001</OrgnlEndToEndId>
+                          <OrgnlUETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</OrgnlUETR>
+                          <TxSts>RJCT</TxSts>
+                          <StsRsnInf>
+                            <Rsn>
+                              <Cd>AM04</Cd>
+                            </Rsn>
+                          </StsRsnInf>
+                          <InstgAgt>
+                            <FinInstnId>
+                              <BICFI>DSTSSGSGXXX</BICFI>
+                            </FinInstnId>
+                          </InstgAgt>
+                          <InstdAgt>
+                            <FinInstnId>
+                              <BICFI>SRCPDEFFXXX</BICFI>
+                            </FinInstnId>
+                          </InstdAgt>
+                        </TxInfAndSts>
+                      </FIToFIPmtStsRpt>
+                    </Document>
+                noSuchAccount:
+                  summary: No such FX provider account at this SAP (AC03).
+                  x-xsd: inbound
+                  value: |
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.15">
+                      <FIToFIPmtStsRpt>
+                        <GrpHdr>
+                          <MsgId>20261128NXPS02100000001DSTSSGSGXXXX</MsgId>
+                          <CreDtTm>2026-11-28T10:15:01.200Z</CreDtTm>
+                        </GrpHdr>
+                        <TxInfAndSts>
+                          <OrgnlGrpInf>
+                            <OrgnlMsgId>20261128NXPS08100000001NXGWSGSGXXXX</OrgnlMsgId>
+                            <OrgnlMsgNmId>pacs.008.001.13</OrgnlMsgNmId>
+                          </OrgnlGrpInf>
+                          <OrgnlEndToEndId>E2E-20261128-0001</OrgnlEndToEndId>
+                          <OrgnlUETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</OrgnlUETR>
+                          <TxSts>RJCT</TxSts>
+                          <StsRsnInf>
+                            <Rsn>
+                              <Cd>AC03</Cd>
+                            </Rsn>
+                          </StsRsnInf>
+                          <InstgAgt>
+                            <FinInstnId>
+                              <BICFI>DSTSSGSGXXX</BICFI>
+                            </FinInstnId>
+                          </InstgAgt>
+                          <InstdAgt>
+                            <FinInstnId>
+                              <BICFI>SRCPDEFFXXX</BICFI>
+                            </FinInstnId>
+                          </InstdAgt>
+                        </TxInfAndSts>
+                      </FIToFIPmtStsRpt>
+                    </Document>
+                wrongAgent:
+                  summary: The pacs.008 names another SAP as InstgAgt (AGNT).
+                  x-xsd: inbound
+                  value: |
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.15">
+                      <FIToFIPmtStsRpt>
+                        <GrpHdr>
+                          <MsgId>20261128NXPS02100000001DSTSSGSGXXXX</MsgId>
+                          <CreDtTm>2026-11-28T10:15:01.200Z</CreDtTm>
+                        </GrpHdr>
+                        <TxInfAndSts>
+                          <OrgnlGrpInf>
+                            <OrgnlMsgId>20261128NXPS08100000001NXGWSGSGXXXX</OrgnlMsgId>
+                            <OrgnlMsgNmId>pacs.008.001.13</OrgnlMsgNmId>
+                          </OrgnlGrpInf>
+                          <OrgnlEndToEndId>E2E-20261128-0001</OrgnlEndToEndId>
+                          <OrgnlUETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</OrgnlUETR>
+                          <TxSts>RJCT</TxSts>
+                          <StsRsnInf>
+                            <Rsn>
+                              <Cd>AGNT</Cd>
+                            </Rsn>
+                          </StsRsnInf>
+                          <InstgAgt>
+                            <FinInstnId>
+                              <BICFI>DSTSSGSGXXX</BICFI>
+                            </FinInstnId>
+                          </InstgAgt>
+                          <InstdAgt>
+                            <FinInstnId>
+                              <BICFI>SRCPDEFFXXX</BICFI>
+                            </FinInstnId>
+                          </InstdAgt>
+                        </TxInfAndSts>
+                      </FIToFIPmtStsRpt>
+                    </Document>
+        '400':
+          description: Not a valid Nexus pacs.008 (XSD errors as text)
+  /iso20022/pacs002:
+    post:
+      tags:
+      - ISO 20022
+      summary: Final status of a payment
+      parameters: *id001
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            examples:
+              settled:
+                summary: The payment settled (ACCC)
+                x-xsd: inbound
+                value: |
+                  <?xml version='1.0' encoding='UTF-8'?>
+                  <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.15">
+                    <FIToFIPmtStsRpt>
+                      <GrpHdr>
+                        <MsgId>20261128NXPS02100000001DIPSSGSGXXXX</MsgId>
+                        <CreDtTm>2026-11-28T09:30:00.123Z</CreDtTm>
+                      </GrpHdr>
+                      <TxInfAndSts>
+                        <OrgnlGrpInf>
+                          <OrgnlMsgId>20261128NXPS08100000001NXGWSGSGXXXX</OrgnlMsgId>
+                          <OrgnlMsgNmId>pacs.008.001.13</OrgnlMsgNmId>
+                        </OrgnlGrpInf>
+                        <OrgnlEndToEndId>E2E-20261128-0001</OrgnlEndToEndId>
+                        <OrgnlUETR>3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c</OrgnlUETR>
+                        <TxSts>ACCC</TxSts>
+                        <FctvIntrBkSttlmDt>
+                          <Dt>2026-11-28</Dt>
+                        </FctvIntrBkSttlmDt>
+                        <InstgAgt>
+                          <FinInstnId>
+                            <BICFI>DSTPSGSGXXX</BICFI>
+                          </FinInstnId>
+                        </InstgAgt>
+                        <InstdAgt>
+                          <FinInstnId>
+                            <BICFI>SRCPDEFFXXX</BICFI>
+                          </FinInstnId>
+                        </InstdAgt>
+                      </TxInfAndSts>
+                    </FIToFIPmtStsRpt>
+                  </Document>
+      responses:
+        '202':
+          description: Applied (or nothing to apply)
+        '400':
+          description: Not a valid Nexus pacs.002
+  /v1/connectivity/heartbeat:
+    get:
+      tags:
+      - Operations
+      summary: Liveness for the Destination IPS operator
+      responses:
+        '200':
+          description: UP
+          content:
+            application/json:
+              example:
+                status: UP
+                participant: DSTSSGSGXXX
+  /v1/fxp-accounts:
+    get:
+      tags:
+      - FX provider accounts
+      summary: Balances of all FX provider accounts
+      parameters:
+      - $ref: '#/components/parameters/DemoMode'
+      responses:
+        '200':
+          description: Account to available balance
+          content:
+            application/json:
+              example:
+                FXPSGD0001: 999864.33
+                FXPSGD0002: 1000000.0
+  /v1/fxp-accounts/{account}:
+    get:
+      tags:
+      - FX provider accounts
+      summary: 'One FX provider account: available, reserved and statement'
+      parameters:
+      - name: account
+        in: path
+        required: true
+        schema:
+          type: string
+        example: FXPSGD0001
+      - $ref: '#/components/parameters/DemoMode'
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              example:
+                account: FXPSGD0001
+                currency: SGD
+                available: 999864.33
+                reserved: 0
+                statement:
+                - uetr: 3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c
+                  type: RESERVED
+                  amount: -135.67
+                  at: '2026-11-28T10:15:01Z'
+                - uetr: 3f2b1c9e-7a4d-4e8b-9c1a-5d6e7f8a9b0c
+                  type: PAID_OUT
+                  amount: 0
+                  at: '2026-11-28T10:15:03Z'
+        '404':
+          description: No such account
+components:
+  parameters:
+    TestMode:
+      name: X-Test-Mode
+      in: header
+      required: false
+      schema:
+        type: string
+        enum:
+        - 'true'
+      description: 'Mock mode: answer ACCC without changing any account.'
+    DemoMode:
+      name: X-Demo-Mode
+      in: header
+      required: false
+      schema:
+        type: string
+        enum:
+        - 'true'
+      description: 'Demo mode: use the separate demo book.'

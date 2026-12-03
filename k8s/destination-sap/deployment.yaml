@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: destination-sap-backend
+  namespace: destination-sap
+  labels:
+    app: destination-sap-backend
+spec:
+  # One replica: the prototype keeps payments and balances in memory, so every message for a payment
+  # (pacs.008, then pacs.028 or camt.056) must reach the same pod.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: destination-sap-backend
+  template:
+    metadata:
+      labels:
+        app: destination-sap-backend
+    spec:
+      containers:
+        - name: destination-sap-backend
+          image: BACKEND_IMAGE
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8086
+          env:
+            - name: PORT
+              value: "8086"
+            # This SAP's BIC and currency (the FX provider accounts are prototype data in application.yaml).
+            - name: PARTICIPANT_BIC
+              value: "DSTSSGSGXXX"
+            - name: CURRENCY
+              value: "SGD"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "demo"
+          # The database is in memory in every mode: no database secret.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
