@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, release/trunk]
+  push:
+    branches: [main, release/trunk]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, test, and validate contracts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Tests run on the in-memory H2 database; no Docker needed.
+      - name: Build and test service
+        run: ./gradlew --no-daemon --no-configuration-cache :service:build
+
+      # bootRun uses the in-memory H2 database (every mode does).
+      - name: Keep the test reports when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: service/build/reports/tests/
+          retention-days: 7
+
+      - name: Smoke test the running service
+        env:
+          PORT: '8086'
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache :service:bootRun > /tmp/destination-sap.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8086/actuator/health/readiness >/dev/null; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              cat /tmp/destination-sap.log
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            cat /tmp/destination-sap.log
+            exit 1
+          fi
+
+          curl --fail --silent --show-error http://127.0.0.1:8086/swagger-ui/index.html >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8086/openapi.yaml | grep -q 'title: destination-sap'
+          curl --fail --silent --show-error http://127.0.0.1:8086/v3/api-docs >/dev/null
+          echo "Swagger, contract and generated docs are served"
+          curl --fail --silent --show-error http://127.0.0.1:8086/v1/connectivity/heartbeat | grep -q '"status":"UP"'
+          echo "Heartbeat answers"
+          # The worked example as the Destination IPS operator forwards it: answered at once with an ACCC pacs.002.
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/xml' \
+            --data-binary @contracts/samples/pacs.008.001.13_outbound.xml http://127.0.0.1:8086/iso20022/pacs008 | grep -q '<TxSts>ACCC</TxSts>'
+          code=$(curl --silent -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/xml' \
+            --data-binary @contracts/samples/pacs.002.001.15_inbound.xml http://127.0.0.1:8086/iso20022/pacs002)
+          test "$code" = 202
+          echo "The worked example is accepted and settled"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install contract validator dependency
+        run: python -m pip install lxml
+
+      - name: Validate inbound contract samples
+        run: python contracts/tools/validate.py inbound contracts/samples/*_inbound.xml
+
+      - name: Validate outbound contract samples
+        run: python contracts/tools/validate.py outbound contracts/samples/*_outbound.xml

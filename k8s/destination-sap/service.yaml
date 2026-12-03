@@ -1,0 +1,17 @@
+# In-cluster only: NexusPay delivers to http://destination-sap-backend.destination-sap:8086/iso20022/...
+# There is no public ingress: the payment endpoints are for NexusPay, not the internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: destination-sap-backend
+  namespace: destination-sap
+  labels:
+    app: destination-sap-backend
+spec:
+  selector:
+    app: destination-sap-backend
+  ports:
+    - name: http
+      port: 8086
+      targetPort: http
+  type: ClusterIP
